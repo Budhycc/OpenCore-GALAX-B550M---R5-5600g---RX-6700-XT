@@ -18,7 +18,7 @@ Dokumen ini berisi hasil pembacaan langsung perangkat keras, tabel ACPI/SMBIOS, 
 | **Audio Onboard** | Controller: AMD HD Audio (`VEN_1022&DEV_15E3&SUBSYS_1C6C1220`), Codec aktual: **Realtek ALC662** (`VEN_10EC&DEV_0662&REV_1003`) | **Penting:** SMBIOS Type 41 BIOS menulis string `"Realtek ALC1220"`, tetapi codec aktual pada bus `HDAUDIO` adalah **Realtek ALC662** (`DEV_0662`). Gunakan `AppleALC.kext` dengan `alcid` khusus **ALC662**. |
 | **Audio GPU** | AMD HD Audio (`VEN_1002&DEV_AB28`, codec `VEN_1002&DEV_AA01` rev `1008`) + Audio CPU (`1002:1637` / `AA01` rev `1007`) | Audio HDMI/DP dari RX 6700 XT berjalan lewat `NootRX.kext` / `AppleALC.kext`. |
 | **Ethernet (LAN)** | Realtek PCIe GbE Family Controller (`VEN_10EC&DEV_8168&SUBSYS_012310EC&REV_15`) | Chipset **RTL8111/8168** — gunakan **`RealtekRTL8111.kext`** (bukan `RTL812xLucy`). |
-| **Wi-Fi** | Intel(R) Dual Band Wireless-AC 7265 (`VEN_8086&DEV_095A&SUBSYS_50108086&REV_61`) | Gunakan **`itlwm.kext`** (+ aplikasi `HeliPort`) atau `AirportItlwm.kext`. |
+| **Wi-Fi** | Intel(R) Dual Band Wireless-AC 7265 (`VEN_8086&DEV_095A&SUBSYS_50108086&REV_61`) | Gunakan **`AirportItlwm.kext` (`laobamac/itlwm v2.4.0-alpha` Sequoia)** untuk Wi-Fi native tanpa `HeliPort`, atau `itlwm.kext` + `HeliPort` sebagai fallback. |
 | **Bluetooth** | Intel(R) Wireless Bluetooth(R) (`USB\VID_8087&PID_0A2A&REV_0001`) | Terhubung via USB internal `PTXH` Port 7 (`PO7_`). Gunakan **`IntelBluetoothFirmware.kext`** + **`IntelBTPatcher.kext`** + **`BlueToolFixup.kext`**. |
 | **NVMe SSD** | PNY CS1031 500GB SSD (FW `CS103C00`), Controller Phison PS5013-E13T (`VEN_1987&DEV_5013&REV_01`, PCIe 3.0 x4) | Berisi Windows (`C:\`, GPT, **ESP 100 MiB**). Gunakan **`NVMeFix.kext`**. |
 | **SATA Controller** | AMD SATA AHCI Controller (`VEN_1022&DEV_43EB&SUBSYS_10621B21`) | Terhubung 4 drive SATA (lihat bagian Penyimpanan di bawah). |
@@ -128,7 +128,8 @@ d:\OpenCore R5 5600g + RX 6700 XT\
   - `SSDT-HPET.aml` + 5 patch ACPI (`HPET _STA -> XSTA`, `HPET _CRS -> XCRS`, `PIC IRQ 2`, `TMR IRQ 0`, `RTC0 IRQ 8`) mengatasi konflik IRQ `0/2/8` yang terdeteksi pada `DSDT.aml` mesin ini.
 - **`AMD_Vanilla` `patches.plist`** — Diunduh dari `AMD-OSX/AMD_Vanilla` dan 4 patch `cpuid_cores_per_package` sudah diubah menjadi **`6` (`06`)** core fisik untuk Ryzen 5 5600G.
 - **`OcBinaryData` (`Resources/`)** — Diunduh dari `acidanthera/OcBinaryData` untuk tema GUI `OpenCanopy` (`Acidanthera\GoldenGate`).
-- **`HeliPort.dmg`** — Diunduh dari `OpenIntelWireless/HeliPort` (aplikasi pendamping `itlwm.kext` untuk koneksi Wi-Fi Intel AC 7265 di macOS).
+- **`AirportItlwm.kext` (`laobamac/itlwm v2.4.0-alpha`, Sequoia target, commit `7204c69`)** — Diunduh dari `laobamac/itlwm` agar Intel AC 7265 (`0x095a8086`) bekerja secara native lewat antarmuka WCL/Wi-Fi macOS Sequoia `15.2+` (Darwin `24.2.0–24.99.99`) **tanpa** OCLP Root Patch, `IOSkywalkFamily` block, `IO80211FamilyLegacy`, atau `AMFIPass`.
+- **`HeliPort.dmg`** — Diunduh dari `OpenIntelWireless/HeliPort` (aplikasi pendamping opsional jika suatu saat memakai mode fallback `itlwm.kext`).
 
 - **`EFI\OC\Kexts\` (Urutan Load Khusus macOS Sequoia):**
   1. `Lilu.kext` (`1.7.2`)
@@ -138,7 +139,7 @@ d:\OpenCore R5 5600g + RX 6700 XT\
   5. `AppleALC.kext` (`1.9.8`, untuk Realtek ALC662)
   6. `AppleMCEReporterDisabler.kext` (`1.2`)
   7. `RealtekRTL8111.kext` (`3.0.0`, built SDK `macosx15.2`)
-  8. `itlwm.kext` (`2.3.0`, gunakan bersama `Tools\macOS_Apps\HeliPort.dmg` di macOS Sequoia karena `AirportItlwm` v2.3.0 tidak mendukung perubahan IO80211/Skywalk Sequoia secara native)
+  8. `itlwm.kext` (`2.3.0`, **`Enabled = False`** sebagai cadangan/fallback; **dilarang** diaktifkan bersamaan dengan `AirportItlwm.kext`) & **`AirportItlwm.kext`** (`laobamac v2.4.0-alpha` Sequoia, **`Enabled = True`**, `MinKernel = 24.2.0`, `MaxKernel = 24.99.99`)
   9. `BlueToolFixup.kext` (`2.7.2`, built SDK `macosx15.5`, **dimuat sebelum** `IntelBluetoothFirmware` agar Bluetooth stabil di Sequoia)
   10. `IntelBluetoothFirmware.kext` (`2.4.0`)
   11. `IntelBTPatcher.kext` (`2.4.0`)
@@ -195,8 +196,9 @@ d:\OpenCore R5 5600g + RX 6700 XT\
   - `DevirtualiseMmio = False`
 - **Optimasi Kecepatan & GUI Installer (USB `H:\`):**
   - Menggunakan biner **OpenCore 1.0.8 `RELEASE`**, `Misc -> Debug -> Target = 0` (`DisplayLevel = 0`), `DmgLoading = Any` (memangkas jeda hashing ~3,3 menit saat memuat `BaseSystem.dmg`), serta `OpenCanopy.efi` + `Resources` (`Font`, `Image`, `Label` tanpa `AudioDxe.efi`).
-- **Kext Selama Fase Installer:**
+- **Kext Selama Fase Installer & Wi-Fi Native:**
   - `NootRX.kext`, `AppleALC.kext`, `itlwm.kext`, `BlueToolFixup.kext`, `IntelBluetoothFirmware.kext`, dan `IntelBTPatcher.kext` dinonaktifkan sementara agar `BaseSystemKernelExtensions.kc` / `WindowServer` tidak freeze di Recovery (`RealtekRTL8111.kext` tetap aktif untuk koneksi LAN internet).
+  - **`AirportItlwm.kext` (`laobamac v2.4.0-alpha` Sequoia, `Enabled = True`, `MinKernel = 24.2.0`, `MaxKernel = 24.99.99`):** Dipasang dan diaktifkan di repo maupun USB `H:\` (`itlwm.kext` tetap `Enabled = False`). Mendukung Wi-Fi native di menu bar & System Settings (WPA2-PSK & WPA2/WPA3 transition) pada Sequoia `15.2+` tanpa OCLP Root Patch, tanpa `AMFIPass`, tanpa `IOSkywalkFamily` block, dan SIP tetap aktif (`csr-active-config = 00000000`). **Catatan uji:** jika Recovery `BaseSystem.dmg` (`24.4.0`) tersendat/freeze atau Wi-Fi belum muncul di Recovery, matikan `AirportItlwm.kext` sementara selama instalasi (pakai LAN `RealtekRTL8111.kext`) lalu aktifkan lagi di macOS desktop. Catatan keterbatasan `AC 7265` & build `v2.4.0-alpha`: tidak mendukung AirDrop/AWDL/Instant Hotspot, tidak mendukung WPA3-only / PMF wajib / sebagian router WPA1+WPA2 mixed TKIP, serta iMessage/FaceTime bisa memerlukan fallback OCLP Root Patch jika tidak jalan tanpa patch.
 
 ### B. Masalah yang Dicatat & Rencana Fix Setelah Masuk Desktop (Post-Install)
 1. **Port USB 2.0 Motherboard Belum Berfungsi (Pending Fix):**
@@ -204,7 +206,7 @@ d:\OpenCore R5 5600g + RX 6700 XT\
    - **Tindakan nanti (di macOS desktop):** Periksa `PTXH` (`1022:43EE`), `XHC0`, dan `XHC1` langsung via **IORegistryExplorer** / `Hackintool` / `USBMap` (cek matching `IOPCIPrimaryMatch` `0x43ee1022` / `IOPathMatch`, companion USB 2.0 & USB 3.0, ACPI `PTXH`/`RHUB`, dan set port Bluetooth internal `PO7` `8087:0A2A` ke tipe `255` Internal).
 2. **Aktifkan Kembali Kext Pasca-Instalasi:**
    - **`NootRX.kext`:** Aktifkan kembali setelah Sequoia terpasang ke SSD target agar akselerasi grafis RX 6700 XT penuh aktif (ganti mode UEFI GOP/VESA).
-   - **`AppleALC.kext`**, **`itlwm.kext`** (+ `HeliPort.dmg`), dan **`BlueToolFixup.kext` + `IntelBluetoothFirmware.kext` + `IntelBTPatcher.kext`:** Aktifkan kembali untuk audio Realtek ALC662, Wi-Fi Intel AC 7265, dan Bluetooth.
+   - **`AppleALC.kext`**, **`BlueToolFixup.kext` + `IntelBluetoothFirmware.kext` + `IntelBTPatcher.kext`:** Aktifkan kembali untuk audio Realtek ALC662 dan Bluetooth (`AirportItlwm.kext` sudah aktif untuk Wi-Fi native; jika di sistem AMD ini `AirportItlwm.kext` gagal inisialisasi di desktop seperti isu AMD tertentu, fallback ke `itlwm.kext` + `HeliPort.dmg` atau metode OCLP `IOSkywalkFamily` + `IO80211FamilyLegacy` + `AMFIPass`).
 3. **Sinkronisasi Repo Lokal:**
    - Setelah seluruh perangkat (USB 2.0/3.0, RX 6700 XT, LAN/Wi-Fi/BT, audio) terverifikasi stabil di macOS terpasang, sinkronkan perubahan `config.plist` (`Booter -> Quirks`, `npci`, kext, USB map) ke [EFI\OC\config.plist](file:///D:/OpenCore%20R5%205600g%20+%20RX%206700%20XT/EFI/OC/config.plist) di repo dengan tetap mempertahankan **SMBIOS placeholder netral** agar berbeda dari SMBIOS USB/EFI produksi.
 
