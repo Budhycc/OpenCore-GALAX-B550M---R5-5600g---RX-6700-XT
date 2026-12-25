@@ -409,7 +409,7 @@
 			<key>EnableSafeModeSlide</key>
 			<true/>
 			<key>EnableWriteUnprotector</key>
-			<false/>
+			<true/>
 			<key>FixupAppleEfiImages</key>
 			<true/>
 			<key>ForceBooterSignature</key>
@@ -427,7 +427,7 @@
 			<key>ProvideMaxSlide</key>
 			<integer>0</integer>
 			<key>RebuildAppleMemoryMap</key>
-			<true/>
+			<false/>
 			<key>ResizeAppleGpuBars</key>
 			<integer>-1</integer>
 			<key>SetupVirtualMap</key>
@@ -435,7 +435,7 @@
 			<key>SignalAppleOS</key>
 			<false/>
 			<key>SyncRuntimePermissions</key>
-			<true/>
+			<false/>
 		</dict>
 	</dict>
 	<key>DeviceProperties</key>
@@ -705,9 +705,9 @@
 				<key>Arch</key>
 				<string>x86_64</string>
 				<key>BundlePath</key>
-				<string>UTBDefault.kext</string>
+				<string>UTBMap.kext</string>
 				<key>Comment</key>
-				<string>Temporary generic USB map until UTBMap.kext is built</string>
+				<string>USB port map for XHC0, XHC1, and PTXH</string>
 				<key>Enabled</key>
 				<true/>
 				<key>ExecutablePath</key>
@@ -1991,6 +1991,10 @@
 			</dict>
 			<key>4D1FDA02-38C7-4A6A-9CC6-4BCCA8B30102</key>
 			<dict>
+				<key>acpi-cpu-frequency</key>
+				<data>
+				AEd16AAAAAA=
+				</data>
 				<key>revcpuname</key>
 				<string>AMD Ryzen 5 5600G</string>
 				<key>rtc-blacklist</key>
@@ -2014,7 +2018,7 @@
 				AAAAAAAAAAAAAAAAAAA=
 				</data>
 				<key>boot-args</key>
-				<string>-v keepsyms=1 debug=0x100 alcid=11 revcpu=1 revpatch=cpuname,pci,sbvmm</string>
+				<string>-v keepsyms=1 debug=0x100 alcid=11 revcpu=1 revpatch=cpuname,pci,sbvmm npci=0x3000</string>
 				<key>csr-active-config</key>
 				<data>
 				AAAAAA==
@@ -2096,7 +2100,7 @@
 			<key>MaxBIOSVersion</key>
 			<false/>
 			<key>ProcessorType</key>
-			<integer>0</integer>
+			<integer>1537</integer>
 			<key>ROM</key>
 			<data>
 			ESIzRFVm
