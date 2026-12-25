@@ -1,0 +1,56 @@
+# === macOS Recovery & Disk Images (file besar >100 MB) ===
+/com.apple.recovery.boot/
+*.dmg
+*.chunklist
+*.iso
+*.img
+*.raw
+
+# === Arsip, Backup, & Paket Tidak Terpakai ===
+/_Archive_Zips_&_Unused/
+*.zip
+*.7z
+*.rar
+*.tar
+*.tar.gz
+*.gz
+
+# === Folder Referensi, Hasil Ekstrak Mentah, & Utilitas Lokal ===
+/Reference_OpenCore/
+/Extracted/
+/Tools/
+/OpenCore-1.0.8-RELEASE/
+/OpenCore-1.0.8-DEBUG/
+
+# === OpenCore Debug, Logs, & Simbol ===
+opencore-*.txt
+*.log
+*.dSYM/
+*.bak
+*.tmp
+*.old
+*.orig
+
+# === Windows & macOS System Metadata ===
+__MACOSX/
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+.fseventsd
+.TemporaryItems
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# === Python / Script Cache ===
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# === Opsional: Aktifkan baris di bawah jika tidak ingin commit tema OpenCanopy (~8.5 MB) ===
+# /EFI/OC/Resources/
