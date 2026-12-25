@@ -164,7 +164,7 @@ d:\OpenCore R5 5600g + RX 6700 XT\
 - **Integrated Graphics (iGPU 5600G):** Biarkan **Disabled / PEG** (sudah nonaktif saat ini)
 
 ### B. Ringkasan Konfigurasi Khusus macOS Sequoia di `EFI\OC\config.plist`
-- **SMBIOS:** **`MacPro7,1`** (Serial & MLB dibuat dengan `macserial.exe`; **disarankan** memperbarui `ROM` ke MAC address LAN Realtek dan/atau generate ulang SMBIOS via `Reference_OpenCore\OpenCore-1.0.8-RELEASE\Utilities\macserial\macserial.exe` sebelum login iCloud/iMessage).
+- **SMBIOS:** **`MacPro7,1`** (Di repo ini `SystemSerialNumber`, `MLB`, `SystemUUID`, dan `ROM` pada `EFI\OC\config.plist` sengaja diisi nilai placeholder netral `Sample.plist` agar aman di-commit ke Git; generate serial unik Anda sendiri via `Reference_OpenCore\OpenCore-1.0.8-RELEASE\Utilities\macserial\macserial.exe -m MacPro7,1 -n 1` sebelum menyalin ke EFI/USB yang dipakai boot).
 - **`Booter -> Quirks` (B550):** `DevirtualiseMmio = False`, `EnableWriteUnprotector = False`, `RebuildAppleMemoryMap = True`, `SetupVirtualMap = False`, `SyncRuntimePermissions = True`, `ResizeAppleGpuBars = -1`.
 - **`Kernel -> Emulate`, `Quirks`, & `Patch`:** `DummyPowerManagement = True`, `ProvideCurrentCpuInfo = True`, `XhciPortLimit = False`, `ExtendBTFeatureFlags = True`, `PanicNoKextDump = True`, `PowerTimeoutKernelPanic = True`, plus **15 patch aktif AMD Vanilla untuk Darwin 24.x (Sequoia)** (termasuk patch `leaf7` 15.0+ dan `PAT` 15.0+, dengan `6` core aktif).
 - **`Misc -> Security` & `Boot`:** `PickerMode = External` (`Acidanthera\GoldenGate`), `ScanPolicy = 0`, `SecureBootModel = Disabled` *(wajib agar instalasi & update Sequoia tidak tertolak)*, `Vault = Optional`, `HideAuxiliary = True`.
