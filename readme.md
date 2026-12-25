@@ -1,6 +1,6 @@
-# Audit Mesin & Kebutuhan Bootloader OpenCore
+# Audit Mesin & Konfigurasi OpenCore (Target: macOS Sequoia 15)
 
-Dokumen ini berisi hasil pembacaan langsung perangkat keras, tabel ACPI/SMBIOS, topologi PCIe/USB, penyimpanan, serta audit berkas yang sudah ada di folder kerja untuk keperluan konfigurasi bootloader **OpenCore** pada mesin ini.
+Dokumen ini berisi hasil pembacaan langsung perangkat keras, tabel ACPI/SMBIOS, topologi PCIe/USB, penyimpanan, serta konfigurasi **OpenCore 1.0.8 RELEASE** yang telah disusun khusus untuk **macOS Sequoia (15.x / Darwin 24.x)** pada mesin ini.
 
 ---
 
@@ -130,9 +130,23 @@ d:\OpenCore R5 5600g + RX 6700 XT\
 - **`OcBinaryData` (`Resources/`)** — Diunduh dari `acidanthera/OcBinaryData` untuk tema GUI `OpenCanopy` (`Acidanthera\GoldenGate`).
 - **`HeliPort.dmg`** — Diunduh dari `OpenIntelWireless/HeliPort` (aplikasi pendamping `itlwm.kext` untuk koneksi Wi-Fi Intel AC 7265 di macOS).
 
-### Catatan Kext di `EFI\OC\Kexts\`
-- **Aktif (`Enabled = True`):** `Lilu.kext`, `VirtualSMC.kext`, `NootRX.kext`, `RestrictEvents.kext`, `AppleALC.kext`, `AppleMCEReporterDisabler.kext`, `RealtekRTL8111.kext`, `itlwm.kext`, `IntelBluetoothFirmware.kext`, `IntelBTPatcher.kext`, `BlueToolFixup.kext`, `NVMeFix.kext`, `USBToolBox.kext`, `UTBDefault.kext`.
-- **Nonaktif sementara (`Enabled = False`):** `AMDRyzenCPUPowerManagement.kext` dan `SMCAMDProcessor.kext` — sudah ditaruh di `EFI\OC\Kexts\` dan siap diaktifkan di `config.plist` setelah instalasi macOS selesai.
+- **`EFI\OC\Kexts\` (Urutan Load Khusus macOS Sequoia):**
+  1. `Lilu.kext` (`1.7.2`)
+  2. `VirtualSMC.kext` (`1.3.8`)
+  3. `NootRX.kext` (`1.0.0`, mendukung `KernelVersion::Sequoia` & RX 6700 XT `0x73DF`; otomatis melewati patch AGDP di `MacPro7,1`)
+  4. `RestrictEvents.kext` (`1.1.6`)
+  5. `AppleALC.kext` (`1.9.8`, untuk Realtek ALC662)
+  6. `AppleMCEReporterDisabler.kext` (`1.2`)
+  7. `RealtekRTL8111.kext` (`3.0.0`, built SDK `macosx15.2`)
+  8. `itlwm.kext` (`2.3.0`, gunakan bersama `Tools\macOS_Apps\HeliPort.dmg` di macOS Sequoia karena `AirportItlwm` v2.3.0 tidak mendukung perubahan IO80211/Skywalk Sequoia secara native)
+  9. `BlueToolFixup.kext` (`2.7.2`, built SDK `macosx15.5`, **dimuat sebelum** `IntelBluetoothFirmware` agar Bluetooth stabil di Sequoia)
+  10. `IntelBluetoothFirmware.kext` (`2.4.0`)
+  11. `IntelBTPatcher.kext` (`2.4.0`)
+  12. `NVMeFix.kext` (`1.1.3`)
+  13. `USBToolBox.kext` (`1.2.0`)
+  14. `UTBDefault.kext` *(sementara sampai `UTBMap.kext` dibuat)*
+  15. `AMDRyzenCPUPowerManagement.kext` & `SMCAMDProcessor.kext` *(`Enabled = False` selama instalasi, bisa diaktifkan setelah Sequoia terpasang)*
+- **`com.apple.recovery.boot\`:** Terverifikasi melalui `macrecovery.py verify_image` dan cocok byte-per-byte (`884.317.790 byte`) dengan **macOS Sequoia (`AP=696-28424` / `Mac-7BA5B2D9E42DDD94`)**.
 - **USB Mapping (`UTBDefault.kext` → `UTBMap.kext`):** `UTBDefault.kext` dipasang sementara agar port USB tetap berjalan saat installer. Setelah siap, jalankan `Tools\USBToolBox\dist\Windows.exe` di Windows sambil mengetes seluruh port USB 2.0/3.0, set port Bluetooth internal (`PO7_`, `8087:0A2A`) ke tipe **Internal (`255`)**, lalu ganti `UTBDefault.kext` dengan `UTBMap.kext` di `EFI\OC\Kexts\` dan `config.plist`.
 
 ---
@@ -149,11 +163,17 @@ d:\OpenCore R5 5600g + RX 6700 XT\
 - **IOMMU:** **Disabled** (disarankan untuk stabilitas DMA/macOS)
 - **Integrated Graphics (iGPU 5600G):** Biarkan **Disabled / PEG** (sudah nonaktif saat ini)
 
-### B. Ringkasan Konfigurasi yang Sudah Diterapkan di `EFI\OC\config.plist`
+### B. Ringkasan Konfigurasi Khusus macOS Sequoia di `EFI\OC\config.plist`
 - **SMBIOS:** **`MacPro7,1`** (Serial & MLB dibuat dengan `macserial.exe`; **disarankan** memperbarui `ROM` ke MAC address LAN Realtek dan/atau generate ulang SMBIOS via `Reference_OpenCore\OpenCore-1.0.8-RELEASE\Utilities\macserial\macserial.exe` sebelum login iCloud/iMessage).
 - **`Booter -> Quirks` (B550):** `DevirtualiseMmio = False`, `EnableWriteUnprotector = False`, `RebuildAppleMemoryMap = True`, `SetupVirtualMap = False`, `SyncRuntimePermissions = True`, `ResizeAppleGpuBars = -1`.
-- **`Kernel -> Emulate` & `Quirks`:** `DummyPowerManagement = True`, `ProvideCurrentCpuInfo = True`, `XhciPortLimit = False`, `ExtendBTFeatureFlags = True`, `PanicNoKextDump = True`, `PowerTimeoutKernelPanic = True`, plus **25 patch AMD Vanilla** (dengan `6` core aktif pada 4 patch awal).
-- **`Misc -> Security` & `Boot`:** `PickerMode = External` (`Acidanthera\GoldenGate`), `ScanPolicy = 0`, `SecureBootModel = Disabled`, `Vault = Optional`, `HideAuxiliary = True`.
-- **`NVRAM`:** `boot-args = "-v keepsyms=1 debug=0x100 alcid=11"`, `prev-lang:kbd = en-US:0`. (Jika audio ALC662 belum keluar di `alcid=11`, coba nilai lain: `5`, `7`, `12`, `13`, `15`, `16`, `17`, `18`, `19`, `66`; jika tetap belum terdeteksi, aktifkan patch `AZAL -> HDEF` yang sudah disiapkan di `ACPI -> Patch`).
+- **`Kernel -> Emulate`, `Quirks`, & `Patch`:** `DummyPowerManagement = True`, `ProvideCurrentCpuInfo = True`, `XhciPortLimit = False`, `ExtendBTFeatureFlags = True`, `PanicNoKextDump = True`, `PowerTimeoutKernelPanic = True`, plus **15 patch aktif AMD Vanilla untuk Darwin 24.x (Sequoia)** (termasuk patch `leaf7` 15.0+ dan `PAT` 15.0+, dengan `6` core aktif).
+- **`Misc -> Security` & `Boot`:** `PickerMode = External` (`Acidanthera\GoldenGate`), `ScanPolicy = 0`, `SecureBootModel = Disabled` *(wajib agar instalasi & update Sequoia tidak tertolak)*, `Vault = Optional`, `HideAuxiliary = True`.
+- **`NVRAM` (Khusus Sequoia — Bluetooth & `RestrictEvents`):**
+  - `7C436110-AB2A-4BBB-A880-FE41995C9F82`:
+    - `boot-args = "-v keepsyms=1 debug=0x100 alcid=11 revcpu=1 revpatch=cpuname,pci,sbvmm"` *(mengaktifkan nama CPU kustom, menghilangkan warning PCI/RAM `MacPro7,1`, serta memulihkan OTA Software Update di Sequoia saat `SecureBootModel = Disabled`)*.
+    - `bluetoothExternalDongleFailed = 00` (`AA==`) dan `bluetoothInternalControllerInfo = 00...00` (14 byte `AAAAAAAAAAAAAAAAAAA=`), juga dimasukkan di `NVRAM -> Delete` agar Bluetooth Intel tidak macet di Sequoia.
+    - `prev-lang:kbd = en-US:0`. *(Jika audio ALC662 belum keluar di `alcid=11`, coba nilai lain: `5`, `7`, `12`, `13`, `15`, `16`, `17`, `18`, `19`, `66`; jika tetap belum terdeteksi, aktifkan patch `AZAL -> HDEF` yang sudah disiapkan di `ACPI -> Patch`).*
+  - `4D1FDA02-38C7-4A6A-9CC6-4BCCA8B30102`:
+    - `revcpuname = "AMD Ryzen 5 5600G"` *(dan terdaftar di `NVRAM -> Delete`)*.
 - **Validasi:** Sudah dicek dengan `ocvalidate.exe` (OpenCore 1.0.8) → **0 issue / 0 error**.
-- **Pembuatan USB Installer:** Format flashdisk ke FAT32 (skema GPT), lalu salin folder **`EFI\`** dan **`com.apple.recovery.boot\`** langsung ke root flashdisk tersebut.
+- **Pembuatan USB Installer:** Format flashdisk ke FAT32 (skema GPT), lalu salin folder **`EFI\`** dan **`com.apple.recovery.boot\`** langsung ke root flashdisk tersebut. Pada boot pertama, pilih **Reset NVRAM** (tekan Spasi di boot picker) sebelum masuk ke installer macOS Sequoia.
