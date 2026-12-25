@@ -177,3 +177,34 @@ d:\OpenCore R5 5600g + RX 6700 XT\
     - `revcpuname = "AMD Ryzen 5 5600G"` *(dan terdaftar di `NVRAM -> Delete`)*.
 - **Validasi:** Sudah dicek dengan `ocvalidate.exe` (OpenCore 1.0.8) → **0 issue / 0 error**.
 - **Pembuatan USB Installer:** Format flashdisk ke FAT32 (skema GPT), lalu salin folder **`EFI\`** dan **`com.apple.recovery.boot\`** langsung ke root flashdisk tersebut. Pada boot pertama, pilih **Reset NVRAM** (tekan Spasi di boot picker) sebelum masuk ke installer macOS Sequoia.
+
+---
+
+## 7. Catatan Temuan Boot USB & Daftar Fix Post-Install
+
+> [!NOTE]
+> Catatan hasil uji langsung pada USB `H:\` agar konfigurasi kerja selama instalasi terdokumentasi dan daftar perbaikan lanjutan siap dikerjakan setelah macOS Sequoia selesai terpasang.
+
+### A. Konfigurasi yang Terbukti Berhasil Masuk ke macOS Sequoia Recovery GUI
+- **Keterbatasan BIOS `GALAX B550M` (`5.17`, `2022/01/04`):** Opsi `Above 4G Decoding` dan `Re-Size BAR Support` tidak tersedia di BIOS (`DSDT` menunjukkan `MAB = 0`, `MAL = 0`), sehingga `boot-args` menggunakan `npci=0x3000`.
+- **`Booter -> Quirks` (berhasil melewati `#[EB|LOG:EXITBS:START]`):**
+  - `EnableWriteUnprotector = True`
+  - `RebuildAppleMemoryMap = False`
+  - `SyncRuntimePermissions = False`
+  - `SetupVirtualMap = False`
+  - `DevirtualiseMmio = False`
+- **Optimasi Kecepatan & GUI Installer (USB `H:\`):**
+  - Menggunakan biner **OpenCore 1.0.8 `RELEASE`**, `Misc -> Debug -> Target = 0` (`DisplayLevel = 0`), `DmgLoading = Any` (memangkas jeda hashing ~3,3 menit saat memuat `BaseSystem.dmg`), serta `OpenCanopy.efi` + `Resources` (`Font`, `Image`, `Label` tanpa `AudioDxe.efi`).
+- **Kext Selama Fase Installer:**
+  - `NootRX.kext`, `AppleALC.kext`, `itlwm.kext`, `BlueToolFixup.kext`, `IntelBluetoothFirmware.kext`, dan `IntelBTPatcher.kext` dinonaktifkan sementara agar `BaseSystemKernelExtensions.kc` / `WindowServer` tidak freeze di Recovery (`RealtekRTL8111.kext` tetap aktif untuk koneksi LAN internet).
+
+### B. Masalah yang Dicatat & Rencana Fix Setelah Masuk Desktop (Post-Install)
+1. **Port USB 2.0 Motherboard Belum Berfungsi (Pending Fix):**
+   - **Kondisi saat ini:** Hanya port **USB 3 pada motherboard** (`XHC0`/`XHC1` langsung dari CPU Ryzen 5 5600G) yang berfungsi di macOS Recovery; port **USB 2.0 motherboard** (termasuk `PTXH` `1022:43EE`) belum berfungsi baik saat memakai `UTBDefault`/`UTBMap` maupun mode native tanpa kext USB (`USBToolBox` & `UTBMap` sementara diset `Enabled = False`).
+   - **Tindakan nanti (di macOS desktop):** Periksa `PTXH` (`1022:43EE`), `XHC0`, dan `XHC1` langsung via **IORegistryExplorer** / `Hackintool` / `USBMap` (cek matching `IOPCIPrimaryMatch` `0x43ee1022` / `IOPathMatch`, companion USB 2.0 & USB 3.0, ACPI `PTXH`/`RHUB`, dan set port Bluetooth internal `PO7` `8087:0A2A` ke tipe `255` Internal).
+2. **Aktifkan Kembali Kext Pasca-Instalasi:**
+   - **`NootRX.kext`:** Aktifkan kembali setelah Sequoia terpasang ke SSD target agar akselerasi grafis RX 6700 XT penuh aktif (ganti mode UEFI GOP/VESA).
+   - **`AppleALC.kext`**, **`itlwm.kext`** (+ `HeliPort.dmg`), dan **`BlueToolFixup.kext` + `IntelBluetoothFirmware.kext` + `IntelBTPatcher.kext`:** Aktifkan kembali untuk audio Realtek ALC662, Wi-Fi Intel AC 7265, dan Bluetooth.
+3. **Sinkronisasi Repo Lokal:**
+   - Setelah seluruh perangkat (USB 2.0/3.0, RX 6700 XT, LAN/Wi-Fi/BT, audio) terverifikasi stabil di macOS terpasang, sinkronkan perubahan `config.plist` (`Booter -> Quirks`, `npci`, kext, USB map) ke [EFI\OC\config.plist](file:///D:/OpenCore%20R5%205600g%20+%20RX%206700%20XT/EFI/OC/config.plist) di repo dengan tetap mempertahankan **SMBIOS placeholder netral** agar berbeda dari SMBIOS USB/EFI produksi.
+
