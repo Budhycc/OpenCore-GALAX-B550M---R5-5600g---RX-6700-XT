@@ -2040,7 +2040,7 @@
 				AAAAAAAAAAAAAAAAAAA=
 				</data>
 				<key>boot-args</key>
-				<string>-v keepsyms=1 debug=0x100 alcid=11 revcpu=1 revpatch=cpuname,pci,sbvmm npci=0x3000</string>
+				<string>-v keepsyms=1 debug=0x100 alcid=11 revcpu=1 revpatch=cpuname,pci,sbvmm npci=0x3000 itlwm_cc=ID</string>
 				<key>csr-active-config</key>
 				<data>
 				AAAAAA==
